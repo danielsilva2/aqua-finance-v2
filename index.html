@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AquaFinance</title>
+    <meta name="description" content="App de finanças pessoal elegante com design aquarela">
+    <link rel="manifest" href="manifest.json">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap');
+        :root {
+            --primary: #4ECDC4;
+            --secondary: #2A9D8F;
+            --accent: #A7E6D7;
+            --bg: #F8F9F6;
+            --text: #2C3E50;
+        }
+        * { margin:0; padding:0; box-sizing:border-box; }
+        body {
+            font-family: 'Inter', system-ui, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            padding-bottom: 80px;
+        }
+        header {
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            color: white;
+            padding: 20px;
+            text-align: center;
+            border-bottom-left-radius: 30px;
+            border-bottom-right-radius: 30px;
+        }
+        .balance {
+            font-size: 2.8rem;
+            font-weight: 600;
+            margin: 10px 0;
+        }
+        .card {
+            background: white;
+            border-radius: 20px;
+            margin: 20px;
+            padding: 20px;
+            box-shadow: 0 10px 30px rgba(78,205,196,0.1);
+        }
+        .quick-buttons {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            margin: 20px 0;
+        }
+        .btn {
+            flex: 1;
+            padding: 15px;
+            border-radius: 15px;
+            text-align: center;
+            font-weight: 600;
+            font-size: 1.1rem;
+        }
+        .income { background: #A7E6D7; color: #2A9D8F; }
+        .expense { background: #FF8A80; color: white; }
+        .transactions {
+            max-height: 400px;
+            overflow-y: auto;
+        }
+        .transaction {
+            display: flex;
+            justify-content: space-between;
+            padding: 15px 0;
+            border-bottom: 1px solid #eee;
+        }
+        .footer {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: white;
+            border-top: 1px solid #eee;
+            display: flex;
+            padding: 10px;
+            box-shadow: 0 -5px 15px rgba(0,0,0,0.05);
+        }
+        .nav-btn {
+            flex: 1;
+            text-align: center;
+            padding: 10px;
+            color: var(--text);
+        }
+        .nav-btn.active { color: var(--primary); }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>AquaFinance</h1>
+        <p style="opacity:0.9;font-size:1.1rem;">Seu dinheiro, com calma e elegância</p>
+        <div class="balance" id="balance">R$ 3.247,80</div>
+        <div style="font-size:0.95rem;opacity:0.85;">Saldo atual • Hoje</div>
+    </header>
+
+    <div class="card">
+        <div class="quick-buttons">
+            <button onclick="addTransaction(true)" class="btn income">+ Receita</button>
+            <button onclick="addTransaction(false)" class="btn expense">– Despesa</button>
+        </div>
+    </div>
+
+    <div class="card">
+        <h3 style="margin-bottom:15px;">Últimas transações</h3>
+        <div class="transactions" id="transactions"></div>
+    </div>
+
+    <div class="footer">
+        <div onclick="switchTab(0)" class="nav-btn active" id="nav-home">🏠</div>
+        <div onclick="switchTab(1)" class="nav-btn" id="nav-graph">📊</div>
+        <div onclick="switchTab(2)" class="nav-btn" id="nav-list">📋</div>
+        <div onclick="switchTab(3)" class="nav-btn" id="nav-settings">⚙️</div>
+    </div>
+
+    <script>
+        let transactions = JSON.parse(localStorage.getItem('transactions')) || [];
+        let balance = 3247.80;
+
+        function saveData() {
+            localStorage.setItem('transactions', JSON.stringify(transactions));
+        }
+
+        function renderTransactions() {
+            const container = document.getElementById('transactions');
+            container.innerHTML = '';
+            transactions.slice(0, 8).forEach(t => {
+                const div = document.createElement('div');
+                div.className = 'transaction';
+                div.innerHTML = `
+                    <div>
+                        <strong>${t.description}</strong><br>
+                        <small>${t.date}</small>
+                    </div>
+                    <div style="text-align:right;color:${t.type==='income' ? '#2A9D8F' : '#FF8A80'};">
+                        ${t.type==='income' ? '+' : '-'} R$ ${t.amount.toFixed(2)}
+                    </div>
+                `;
+                container.appendChild(div);
+            });
+            if (transactions.length === 0) {
+                container.innerHTML = '<p style="text-align:center;color:#999;padding:20px;">Nenhuma transação ainda</p>';
+            }
+        }
+
+        function updateBalance() {
+            let total = 3247.80;
+            transactions.forEach(t => {
+                if (t.type === 'income') total += t.amount;
+                else total -= t.amount;
+            });
+            document.getElementById('balance').textContent = 'R$ ' + total.toFixed(2);
+        }
+
+        function addTransaction(isIncome) {
+            const description = prompt(isIncome ? 'Descrição da receita:' : 'Descrição da despesa:');
+            if (!description) return;
+            const amountStr = prompt('Valor (R$):');
+            const amount = parseFloat(amountStr);
+            if (isNaN(amount) || amount <= 0) return;
+
+            transactions.unshift({
+                id: Date.now(),
+                description: description,
+                amount: amount,
+                type: isIncome ? 'income' : 'expense',
+                date: new Date().toLocaleDateString('pt-BR')
+            });
+            saveData();
+            renderTransactions();
+            updateBalance();
+        }
+
+        function switchTab(n) {
+            // Simple tab switch for demo
+            alert('Em breve: Gráficos e mais funcionalidades! 🚀');
+        }
+
+        // Init
+        window.onload = () => {
+            renderTransactions();
+            updateBalance();
+
+            // PWA install prompt
+            let deferredPrompt;
+            window.addEventListener('beforeinstallprompt', (e) => {
+                deferredPrompt = e;
+            });
+        };
+
+        // Service Worker registration (for PWA)
+        if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.register('sw.js').catch(() => {});
+        }
+    </script>
+</body>
+</html>
